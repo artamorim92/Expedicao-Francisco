@@ -17,6 +17,9 @@ VOLUME=os.getenv('RAILWAY_VOLUME_MOUNT_PATH','')
 if os.getenv('RAILWAY_ENVIRONMENT_ID') and not VOLUME: raise RuntimeError('Anexe um volume persistente antes de iniciar o servidor Railway.')
 DB=Path(os.getenv('EXP_DB', str((Path(VOLUME) if VOLUME else ROOT)/('expedicao-'+os.getenv('EXP_MODE','demo')+'.sqlite3'))))
 MODE=os.getenv('EXP_MODE','demo')
+PIX_KEY=os.getenv('EXP_PIX_KEY','').strip()
+PIX_NAME=os.getenv('EXP_PIX_NAME','').strip()
+PIX_ENABLED=bool(PIX_KEY and PIX_NAME) and MODE=='mp_live'
 PASSWORD=os.getenv('EXP_ADMIN_PASSWORD','')
 SECRET=os.getenv('EXP_SESSION_SECRET','')
 URL=(os.getenv('EXP_PUBLIC_URL') or ('https://'+os.environ['RAILWAY_PUBLIC_DOMAIN'] if os.getenv('RAILWAY_PUBLIC_DOMAIN') else '')).rstrip('/')
@@ -43,6 +46,7 @@ with db() as c:
     c.execute('INSERT OR IGNORE INTO state VALUES(1,0,?)',(json.dumps({'edits':{},'messages':[],'posts':[]}),))
     c.execute('CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY, status TEXT NOT NULL, amount INTEGER NOT NULL, payload TEXT NOT NULL, payment_id TEXT UNIQUE, created INTEGER NOT NULL, preference_id TEXT, message_sent INTEGER DEFAULT 0)')
     c.execute('CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY, expires INTEGER NOT NULL)')
+    c.execute('CREATE TABLE IF NOT EXISTS message_limits(ip TEXT PRIMARY KEY,count INTEGER,expires INTEGER)')
     c.execute('CREATE TABLE IF NOT EXISTS attempts(ip TEXT PRIMARY KEY, count INTEGER, expires INTEGER)')
 
 def fail(s,code=400):raise HTTPException(code,s)
@@ -112,7 +116,7 @@ def index():return FileResponse(ROOT/'index.html')
 def public():
     with db() as c:
         _,s=state(c);q,r=aggregate(c)
-        return {'mode':MODE,'edits':s['edits'],'messages':[m for m in s['messages'] if m.get('consent') and m.get('state')=='approved'],'posts':[p for p in s['posts'] if p.get('published')],'completed':q,'mission':r}
+        return {'mode':MODE,'pix':{'key':PIX_KEY,'name':PIX_NAME} if PIX_ENABLED else None,'edits':s['edits'],'messages':[m for m in s['messages'] if m.get('consent') and m.get('state')=='approved'],'posts':[p for p in s['posts'] if p.get('published')],'completed':q,'mission':r}
 @app.post('/api/admin/login')
 def login(req:Request,data:dict):
     csrf(req);ip=req.client.host if req.client else 'unknown';t=secrets.token_urlsafe(32);ts=int(time.time());valid=False;blocked=False
@@ -166,6 +170,9 @@ def save(req:Request,data:dict):
 def create_order(req:Request,data:dict):
     csrf(req);cart=data.get('cart');free=cents(data.get('free',0));name=text(data.get('name',''),80);method=text(data.get('method',''),20)
     if not isinstance(cart,dict) or len(cart)>150:fail('Mochila inválida.')
+    direct=method=='Pix direto'
+    if direct and not PIX_ENABLED:fail('Pix direto ainda não está disponível.',409)
+    if MODE!='demo' and not direct and method!='Cartão':fail('Escolha cartão de crédito ou Pix direto.')
     oid=secrets.token_urlsafe(24);amount=free;resources={};quotas={};gifts=[];lines=[]
     with db() as c:
         _,s=state(c);cat=catalog(s);reserved=held(c)
@@ -179,18 +186,25 @@ def create_order(req:Request,data:dict):
             amount+=cents(i['price'],1)*n;resources[i['resource']]=resources.get(i['resource'],0)+i['points']*n;gifts.append(i['title']);lines.append({'id':key,'title':i['title'],'quantity':n,'currency_id':'BRL','unit_price':i['price']})
         if not 100<=amount<=1000000:fail('Contribuição deve estar entre R$ 1 e R$ 10.000.')
         if free:lines.append({'title':'Apoio livre','quantity':1,'currency_id':'BRL','unit_price':free/100})
-        d={'name':name,'method':method,'resources':resources,'quotas':quotas,'gifts':gifts,'lines':lines};c.execute('INSERT INTO orders(id,status,amount,payload,created) VALUES(?,?,?,?,?)',(oid,'approved' if MODE=='demo' else 'creating',amount,dump(d),int(time.time())))
+        d={'name':name,'method':method,'resources':resources,'quotas':quotas,'gifts':gifts,'lines':lines};c.execute('INSERT INTO orders(id,status,amount,payload,created) VALUES(?,?,?,?,?)',(oid,'approved' if MODE=='demo' else 'pix_pending' if direct else 'creating',amount,dump(d),int(time.time())))
         row=c.execute('SELECT * FROM orders WHERE id=?',(oid,)).fetchone()
     if MODE=='demo':return public_order(row)
+    if direct:return {'id':oid,'status':'pix_pending','amount':amount/100,'pix':{'key':PIX_KEY,'name':PIX_NAME}}
     try:
         back=URL+'/?pedido='+oid
         payload={'type':'online','processing_mode':'manual','total_amount':decimal_amount(amount),'external_reference':oid,'items':[{'title':i['title'],'quantity':i['quantity'],'unit_price':decimal_amount(cents(i['unit_price']))} for i in lines],'config':{'online':{'success_url':back,'pending_url':back,'failure_url':back,'auto_return':'all'}}}
+        methods=mp('GET','/v1/payment_methods')
+        if not isinstance(methods,list) or not any(m.get('payment_type_id')=='credit_card' for m in methods):raise ValueError('Cartão indisponível')
+        excluded={m['payment_type_id'] for m in methods if m.get('payment_type_id') and m['payment_type_id']!='credit_card'}
+        excluded={('wallet' if t=='digital_wallet' else t) for t in excluded}
+        payload['config']['payment_method']={'not_allowed_types':sorted(excluded | {'bank_transfer','ticket','account_money','wallet'})}
         order=mp('POST','/v1/orders',headers={'X-Idempotency-Key':str(uuid.uuid4())},json=payload)
         link=order.get('checkout_url','');pid=order.get('id');u=urlparse(link)
         if not valid_order_id(pid) or u.scheme!='https' or u.hostname not in ('mercadopago.com.br','www.mercadopago.com.br') or order.get('external_reference')!=oid or order.get('currency')!='BRL' or cents(order.get('total_amount'))!=amount:raise ValueError('Order inválida')
         with db() as c:c.execute("UPDATE orders SET status='pending',preference_id=? WHERE id=? AND status='creating'",(pid,oid))
         return {'id':oid,'status':'pending','checkout_url':link}
     except Exception:
+        with db() as c:c.execute("UPDATE orders SET status='failed' WHERE id=? AND status='creating'",(oid,))
         fail('Não foi possível iniciar o checkout. Confira as credenciais e os registros do Mercado Pago.',502)
 
 def reconcile(order):
@@ -244,6 +258,44 @@ def message(oid:str,req:Request,data:dict):
     return {'ok':True}
 
 
+
+@app.post('/api/messages')
+def public_message(req:Request,data:dict):
+    csrf(req);name=text(data.get('name',''),80);msg=text(data.get('text'),500,True);consent=data.get('consent') is True
+    if data.get('website'):fail('Requisição inválida.')
+    ip=req.client.host if req.client else 'unknown';ts=int(time.time())
+    with db() as c:
+        c.execute('DELETE FROM message_limits WHERE expires<=?',(ts,))
+        a=c.execute('SELECT count,expires FROM message_limits WHERE ip=?',(ip,)).fetchone()
+        if a and a[0]>=20:fail('Muitos recados. Tente mais tarde.',429)
+        c.execute('INSERT OR REPLACE INTO message_limits VALUES(?,?,?)',(ip,(a[0]+1) if a else 1,a[1] if a else ts+600))
+        rev,s=state(c);s['messages'].insert(0,{'id':secrets.randbelow(10**14)+1,'name':name,'text':msg,'consent':consent,'state':'pending','date':now(),'gifts':[]});write_state(c,rev,s)
+    return {'ok':True}
+
+@app.get('/api/admin/pix')
+def admin_pix(req:Request):
+    with db() as c:
+        auth(req,c);rows=c.execute("SELECT * FROM orders WHERE status='pix_pending' OR payment_id LIKE 'pix:%' ORDER BY created DESC").fetchall()
+        return [{'id':r['id'],'status':r['status'],'amount':r['amount']/100,'name':json.loads(r['payload']).get('name',''),'gifts':json.loads(r['payload']).get('gifts',[]),'created':datetime.fromtimestamp(r['created'],timezone.utc).isoformat()} for r in rows]
+
+@app.post('/api/admin/pix/{oid}')
+def confirm_pix(oid:str,req:Request,data:dict):
+    csrf(req)
+    with db() as c:
+        auth(req,c);r=c.execute('SELECT * FROM orders WHERE id=?',(oid,)).fetchone()
+        if not r or r['status']!='pix_pending':fail('Registro indisponível ou já confirmado.',409)
+        if data.get('action')=='cancel':
+            c.execute("UPDATE orders SET status='failed' WHERE id=?",(oid,));return {'ok':True}
+        if data.get('action')!='approve':fail('Ação inválida.')
+        ref=text(data.get('reference'),100,True)
+        if not re.fullmatch(r'[A-Za-z0-9-]{8,100}',ref):fail('Informe o identificador da transação no extrato do banco.')
+        if cents(data.get('amount'))!=r['amount']:fail('O valor recebido precisa corresponder ao registro.')
+        pid='pix:'+ref.upper()
+        if c.execute('SELECT 1 FROM orders WHERE payment_id=?',(pid,)).fetchone():fail('Pix já contabilizado.',409)
+        d=json.loads(r['payload']);d['actual_method']='Pix direto';d['confirmed_at']=now()
+        c.execute("UPDATE orders SET status='approved',payment_id=?,payload=? WHERE id=?",(pid,dump(d),oid))
+    return {'ok':True}
+
 @app.get('/api/admin/backup')
 def download_backup(req:Request):
     with db() as c:auth(req,c)
@@ -253,7 +305,7 @@ def download_backup(req:Request):
         try:
             src.backup(dst)
             # Session tokens and login throttling are transient, not campaign records.
-            dst.execute('DELETE FROM sessions');dst.execute('DELETE FROM attempts')
+            dst.execute('DELETE FROM sessions');dst.execute('DELETE FROM attempts');dst.execute('DELETE FROM message_limits')
             dst.execute('CREATE TABLE IF NOT EXISTS backup_metadata (mode TEXT NOT NULL, created TEXT NOT NULL, version INTEGER NOT NULL)')
             dst.execute('DELETE FROM backup_metadata');dst.execute('INSERT INTO backup_metadata VALUES(?,?,?)',(MODE,now(),23));dst.commit()
             dst.execute('VACUUM')
@@ -274,5 +326,5 @@ def export_contributions(req:Request):
     f=io.StringIO();w=csv.writer(f,delimiter=';',lineterminator='\r\n')
     w.writerow(['ambiente','criado_utc','referencia','order_mp','status','valor_original_brl','nome','presentes','meio_confirmado','recado_enviado'])
     for r in rows:
-        d=json.loads(r['payload']);w.writerow([csv_safe(v) for v in (MODE,datetime.fromtimestamp(r['created'],timezone.utc).isoformat(),r['id'],r['preference_id'],r['status'],decimal_amount(r['amount']).replace('.',','),d.get('name',''),', '.join(d.get('gifts',[])),d.get('actual_method',''),r['message_sent'])])
+        d=json.loads(r['payload']);w.writerow([csv_safe(v) for v in (MODE,datetime.fromtimestamp(r['created'],timezone.utc).isoformat(),r['id'],r['preference_id'] or r['payment_id'],r['status'],decimal_amount(r['amount']).replace('.',','),d.get('name',''),', '.join(d.get('gifts',[])),d.get('actual_method','') or ('Pix direto (não confirmado)' if d.get('method')=='Pix direto' else ''),r['message_sent'])])
     return Response('\ufeff'+f.getvalue(),media_type='text/csv; charset=utf-8',headers={'Content-Disposition':f'attachment; filename="contribuicoes-{MODE}.csv"'})
