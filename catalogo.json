@@ -11,7 +11,7 @@
     "desc": "Para uma campanha de amostragem particularmente intensa.",
     "bonus": "+30 logística",
     "quota": false,
-    "skill": "",
+    "skill": "Organização dos cuidados",
     "resource": "logística",
     "points": 30
   },
@@ -27,7 +27,7 @@
     "desc": "Armazenamento temporário de resíduos de elevado impacto olfativo.",
     "bonus": "+40 logística",
     "quota": false,
-    "skill": "",
+    "skill": "Higiene e organização",
     "resource": "logística",
     "points": 40
   },
@@ -43,7 +43,7 @@
     "desc": "Para quando a coleta de amostras foge do controle.",
     "bonus": "+15 logística",
     "quota": false,
-    "skill": "",
+    "skill": "Rotina de higiene",
     "resource": "logística",
     "points": 15
   },
@@ -59,7 +59,7 @@
     "desc": "Proteção e cuidado com regiões sensíveis.",
     "bonus": "+20 bem-estar",
     "quota": false,
-    "skill": "",
+    "skill": "Cuidado pessoal",
     "resource": "bem-estar",
     "points": 20
   },
@@ -75,7 +75,7 @@
     "desc": "Manutenção periódica do pequeno expedicionário.",
     "bonus": "+20 bem-estar",
     "quota": false,
-    "skill": "",
+    "skill": "Higiene pessoal",
     "resource": "bem-estar",
     "points": 20
   },
@@ -91,7 +91,7 @@
     "desc": "Recuperação térmica após incursões aquáticas.",
     "bonus": "+20 bem-estar",
     "quota": false,
-    "skill": "",
+    "skill": "Conforto após o banho",
     "resource": "bem-estar",
     "points": 20
   },
@@ -107,151 +107,7 @@
     "desc": "Emergências biológicas não respeitam fronteiras.",
     "bonus": "+25 logística",
     "quota": false,
-    "skill": "",
-    "resource": "logística",
-    "points": 25
-  },
-  {
-    "id": 9,
-    "cat": "Acampamento-base",
-    "kind": "real",
-    "phase": "I",
-    "art": "droplet",
-    "title": "Mochila de suprimentos",
-    "name": "Bolsa de maternidade",
-    "price": 100,
-    "desc": "Tudo o que os pais achavam que não precisariam levar.",
-    "bonus": "+40 logística",
-    "quota": false,
-    "skill": "",
-    "resource": "logística",
-    "points": 40
-  },
-  {
-    "id": 10,
-    "cat": "Acampamento-base",
-    "kind": "real",
-    "phase": "I",
-    "art": "bottle",
-    "title": "Reservatórios de nutrição",
-    "name": "Mamadeiras",
-    "price": 55,
-    "desc": "Apoio à logística de alimentação.",
-    "bonus": "+25 logística",
-    "quota": false,
-    "skill": "",
-    "resource": "logística",
-    "points": 25
-  },
-  {
-    "id": 11,
-    "cat": "Acampamento-base",
-    "kind": "real",
-    "phase": "I",
-    "art": "bottle",
-    "title": "Central de descontaminação",
-    "name": "Esterilizador",
-    "price": 100,
-    "desc": "Manutenção dos instrumentos de alimentação.",
-    "bonus": "+35 logística",
-    "quota": false,
-    "skill": "",
-    "resource": "logística",
-    "points": 35
-  },
-  {
-    "id": 12,
-    "cat": "Acampamento-base",
-    "kind": "real",
-    "phase": "I",
-    "art": "bottle",
-    "title": "Dispositivos de autorregulação oral",
-    "name": "Chupetas",
-    "price": 30,
-    "desc": "Recurso auxiliar de eficácia variável.",
-    "bonus": "+20 serenidade",
-    "quota": false,
-    "skill": "",
-    "resource": "serenidade",
-    "points": 20
-  },
-  {
-    "id": 14,
-    "cat": "Acampamento-base",
-    "kind": "real",
-    "phase": "II",
-    "art": "bottle",
-    "title": "Estação de processamento de recursos energéticos sólidos",
-    "name": "Prato infantil",
-    "price": 65,
-    "desc": "Amostras para análise sensorial; resultados sujeitos à gravidade.",
-    "bonus": "+25 autonomia",
-    "quota": false,
-    "skill": "",
-    "resource": "autonomia",
-    "points": 25
-  },
-  {
-    "id": 16,
-    "cat": "Acampamento-base",
-    "kind": "real",
-    "phase": "II",
-    "art": "bottle",
-    "title": "Barreira de contenção de rejeitos",
-    "name": "Babador",
-    "price": 35,
-    "desc": "Mitigação dos impactos da introdução alimentar.",
-    "bonus": "+20 logística",
-    "quota": false,
-    "skill": "",
-    "resource": "logística",
-    "points": 20
-  },
-  {
-    "id": 17,
-    "cat": "Acampamento-base",
-    "kind": "real",
-    "phase": "II",
-    "art": "bottle",
-    "title": "Cantil do explorador",
-    "name": "Copo de treinamento",
-    "price": 50,
-    "desc": "Primeiros passos rumo à autonomia hídrica.",
-    "bonus": "+25 autonomia",
-    "quota": false,
-    "skill": "",
-    "resource": "autonomia",
-    "points": 25
-  },
-  {
-    "id": 18,
-    "cat": "Acampamento-base",
-    "kind": "real",
-    "phase": "II",
-    "art": "bottle",
-    "title": "Laboratório de análise gustativa",
-    "name": "Kit de introdução alimentar",
-    "price": 150,
-    "desc": "Equipamentos para investigar sabores, texturas e a gravidade.",
-    "bonus": "+40 curiosidade",
-    "quota": false,
-    "skill": "",
-    "resource": "curiosidade",
-    "points": 40
-  },
-  {
-    "id": 19,
-    "cat": "Acampamento-base",
-    "kind": "real",
-    "phase": "I",
-    "art": "tent",
-    "title": "Cada coisa em seu lugar",
-    "name": "Cestos organizadores",
-    "price": 50,
-    "desc": "Um sistema de organização que a equipe espera conseguir manter.",
-    "bonus": "+25 logística",
-    "quota": false,
-    "skill": "",
+    "skill": "Adaptação a novos ambientes",
     "resource": "logística",
     "points": 25
   },
@@ -267,9 +123,153 @@
     "desc": "O protagonista cresce mais depressa do que o figurino acompanha.",
     "bonus": "+30 bem-estar",
     "quota": false,
-    "skill": "",
+    "skill": "Conforto e mobilidade",
     "resource": "bem-estar",
     "points": 30
+  },
+  {
+    "id": 9,
+    "cat": "Acampamento-base",
+    "kind": "real",
+    "phase": "I",
+    "art": "droplet",
+    "title": "Mochila de suprimentos",
+    "name": "Bolsa de maternidade",
+    "price": 100,
+    "desc": "Tudo o que os pais achavam que não precisariam levar.",
+    "bonus": "+40 logística",
+    "quota": false,
+    "skill": "Planejamento e organização",
+    "resource": "logística",
+    "points": 40
+  },
+  {
+    "id": 10,
+    "cat": "Acampamento-base",
+    "kind": "real",
+    "phase": "I",
+    "art": "bottle",
+    "title": "Reservatórios de nutrição",
+    "name": "Mamadeiras",
+    "price": 55,
+    "desc": "Apoio à logística de alimentação.",
+    "bonus": "+25 logística",
+    "quota": false,
+    "skill": "Rotina de alimentação",
+    "resource": "logística",
+    "points": 25
+  },
+  {
+    "id": 11,
+    "cat": "Acampamento-base",
+    "kind": "real",
+    "phase": "I",
+    "art": "bottle",
+    "title": "Central de descontaminação",
+    "name": "Esterilizador",
+    "price": 100,
+    "desc": "Manutenção dos instrumentos de alimentação.",
+    "bonus": "+35 logística",
+    "quota": false,
+    "skill": "Higiene dos utensílios",
+    "resource": "logística",
+    "points": 35
+  },
+  {
+    "id": 12,
+    "cat": "Acampamento-base",
+    "kind": "real",
+    "phase": "I",
+    "art": "bottle",
+    "title": "Dispositivo oral de autorregulação",
+    "name": "Chupetas",
+    "price": 30,
+    "desc": "Recurso auxiliar de eficácia variável.",
+    "bonus": "+20 serenidade",
+    "quota": false,
+    "skill": "Autorregulação",
+    "resource": "serenidade",
+    "points": 20
+  },
+  {
+    "id": 14,
+    "cat": "Acampamento-base",
+    "kind": "real",
+    "phase": "II",
+    "art": "bottle",
+    "title": "Estação de processamento de recursos energéticos sólidos",
+    "name": "Prato infantil",
+    "price": 65,
+    "desc": "Amostras para análise sensorial; resultados sujeitos à gravidade.",
+    "bonus": "+25 autonomia",
+    "quota": false,
+    "skill": "Autonomia alimentar",
+    "resource": "autonomia",
+    "points": 25
+  },
+  {
+    "id": 16,
+    "cat": "Acampamento-base",
+    "kind": "real",
+    "phase": "II",
+    "art": "bottle",
+    "title": "Barreira de contenção de rejeitos",
+    "name": "Babador",
+    "price": 35,
+    "desc": "Mitigação dos impactos da introdução alimentar.",
+    "bonus": "+20 logística",
+    "quota": false,
+    "skill": "Experimentação alimentar",
+    "resource": "logística",
+    "points": 20
+  },
+  {
+    "id": 17,
+    "cat": "Acampamento-base",
+    "kind": "real",
+    "phase": "II",
+    "art": "bottle",
+    "title": "Cantil do explorador",
+    "name": "Copo de treinamento",
+    "price": 50,
+    "desc": "Primeiros passos rumo à autonomia hídrica.",
+    "bonus": "+25 autonomia",
+    "quota": false,
+    "skill": "Autonomia ao beber",
+    "resource": "autonomia",
+    "points": 25
+  },
+  {
+    "id": 18,
+    "cat": "Acampamento-base",
+    "kind": "real",
+    "phase": "II",
+    "art": "bottle",
+    "title": "Laboratório de análise gustativa",
+    "name": "Kit de introdução alimentar",
+    "price": 150,
+    "desc": "Equipamentos para investigar sabores, texturas e a gravidade.",
+    "bonus": "+40 curiosidade",
+    "quota": false,
+    "skill": "Exploração de sabores e texturas",
+    "resource": "curiosidade",
+    "points": 40
+  },
+  {
+    "id": 19,
+    "cat": "Acampamento-base",
+    "kind": "real",
+    "phase": "I",
+    "art": "tent",
+    "title": "Cada coisa em seu lugar",
+    "name": "Cestos organizadores",
+    "price": 50,
+    "desc": "Um sistema de organização que a equipe espera conseguir manter.",
+    "bonus": "+25 logística",
+    "quota": false,
+    "skill": "Organização",
+    "resource": "logística",
+    "points": 25
   },
   {
     "id": 26,
@@ -281,10 +281,10 @@
     "name": "Tapete de atividades",
     "price": 80,
     "desc": "Onde começam as primeiras expedições independentes.",
-    "bonus": "+40 habilidades",
+    "bonus": "+40 aprendizado",
     "quota": false,
-    "skill": "",
-    "resource": "habilidades",
+    "skill": "Coordenação motora e exploração",
+    "resource": "aprendizado",
     "points": 40
   },
   {
@@ -297,10 +297,10 @@
     "name": "Brinquedos sensoriais",
     "price": 45,
     "desc": "Investigações conduzidas com mãos e boca.",
-    "bonus": "+30 habilidades",
+    "bonus": "+30 aprendizado",
     "quota": false,
     "skill": "Percepção sensorial",
-    "resource": "habilidades",
+    "resource": "aprendizado",
     "points": 30
   },
   {
@@ -313,10 +313,10 @@
     "name": "Blocos de montar e empilhar",
     "price": 60,
     "desc": "Primeiras construções e histórias, com finais sujeitos à gravidade.",
-    "bonus": "+35 habilidades",
+    "bonus": "+35 aprendizado",
     "quota": false,
     "skill": "Raciocínio espacial",
-    "resource": "habilidades",
+    "resource": "aprendizado",
     "points": 35
   },
   {
@@ -329,10 +329,10 @@
     "name": "Encaixe de formas",
     "price": 50,
     "desc": "Identificação e classificação de materiais.",
-    "bonus": "+35 habilidades",
+    "bonus": "+35 aprendizado",
     "quota": false,
     "skill": "Resolução de problemas",
-    "resource": "habilidades",
+    "resource": "aprendizado",
     "points": 35
   },
   {
@@ -345,10 +345,10 @@
     "name": "Chocalhos e instrumentos infantis",
     "price": 40,
     "desc": "As primeiras composições do explorador, sem compromisso com o horário comercial.",
-    "bonus": "+25 habilidades",
+    "bonus": "+25 aprendizado",
     "quota": false,
     "skill": "Percepção auditiva",
-    "resource": "habilidades",
+    "resource": "aprendizado",
     "points": 25
   },
   {
@@ -361,10 +361,10 @@
     "name": "Argolas e copos de empilhar",
     "price": 35,
     "desc": "Investigações sobre altura, volume e proporção.",
-    "bonus": "+25 habilidades",
+    "bonus": "+25 aprendizado",
     "quota": false,
     "skill": "Percepção espacial",
-    "resource": "habilidades",
+    "resource": "aprendizado",
     "points": 25
   },
   {
@@ -377,10 +377,10 @@
     "name": "Quebra-cabeças infantis",
     "price": 40,
     "desc": "Um pequeno enigma a resolver, antes que as irmãs felinas escondam uma pista.",
-    "bonus": "+30 habilidades",
+    "bonus": "+30 aprendizado",
     "quota": false,
     "skill": "Raciocínio lógico",
-    "resource": "habilidades",
+    "resource": "aprendizado",
     "points": 30
   },
   {
@@ -476,22 +476,8 @@
     "bonus": "+30 curiosidade",
     "quota": false,
     "resource": "curiosidade",
-    "points": 30
-  },
-  {
-    "id": 106,
-    "cat": "Para o explorador-chefe",
-    "kind": "symbol",
-    "phase": "IV",
-    "art": "mountain",
-    "title": "Licença para se sujar",
-    "name": "",
-    "price": 25,
-    "desc": "Investigações de poças, terra e outras maravilhas laváveis.",
-    "bonus": "+50 liberdade",
-    "quota": false,
-    "resource": "autonomia",
-    "points": 50
+    "points": 30,
+    "skill": "Curiosidade científica"
   },
   {
     "id": 20,
@@ -505,7 +491,7 @@
     "desc": "Abrigo para histórias, descobertas e uma provável coleção de pedras.",
     "bonus": "+35 logística",
     "quota": false,
-    "skill": "",
+    "skill": "Organização do acervo",
     "resource": "logística",
     "points": 35
   },
@@ -521,7 +507,7 @@
     "desc": "Uma luz suave para os capítulos lidos antes de dormir.",
     "bonus": "+25 serenidade",
     "quota": false,
-    "skill": "",
+    "skill": "Rotina de leitura",
     "resource": "serenidade",
     "points": 25
   },
@@ -537,7 +523,7 @@
     "desc": "Obras especialmente preparadas para leitores que ainda investigam livros com a boca.",
     "bonus": "+25 imaginação",
     "quota": false,
-    "skill": "",
+    "skill": "Exploração sensorial e linguagem",
     "resource": "imaginação",
     "points": 25
   },
@@ -553,7 +539,7 @@
     "desc": "Literatura preparada para manuseio intensivo.",
     "bonus": "+25 imaginação",
     "quota": false,
-    "skill": "",
+    "skill": "Manuseio de livros",
     "resource": "imaginação",
     "points": 25
   },
@@ -565,17 +551,17 @@
     "art": "book",
     "title": "Janelas para outros territórios",
     "name": "Livros ilustrados",
-    "price": 50,
+    "price": 48,
     "desc": "Aventuras que começam antes de andar.",
     "bonus": "+35 imaginação",
     "quota": false,
-    "skill": "",
+    "skill": "Imaginação e linguagem",
     "resource": "imaginação",
     "points": 35
   },
   {
     "id": 57,
-    "cat": "Entre páginas e aventuras",
+    "cat": "Para além do acampamento",
     "kind": "real",
     "phase": "II",
     "art": "book",
@@ -585,7 +571,7 @@
     "desc": "Introdução aos habitantes do mundo natural.",
     "bonus": "+30 curiosidade",
     "quota": false,
-    "skill": "",
+    "skill": "Observação da fauna",
     "resource": "curiosidade",
     "points": 30
   },
@@ -597,11 +583,11 @@
     "art": "book",
     "title": "Pequeno naturalista",
     "name": "Livros sobre natureza",
-    "price": 50,
+    "price": 55,
     "desc": "Descobertas entre rios, florestas e montanhas.",
     "bonus": "+35 curiosidade",
     "quota": false,
-    "skill": "",
+    "skill": "Curiosidade pela natureza",
     "resource": "curiosidade",
     "points": 35
   },
@@ -617,7 +603,7 @@
     "desc": "A natureza e a geologia também podem ser descobertas nas páginas de um livro.",
     "bonus": "+40 curiosidade",
     "quota": false,
-    "skill": "",
+    "skill": "Observação de rochas e fósseis",
     "resource": "curiosidade",
     "points": 40
   },
@@ -633,7 +619,7 @@
     "desc": "Histórias para diferentes etapas da infância.",
     "bonus": "+40 imaginação",
     "quota": false,
-    "skill": "",
+    "skill": "Imaginação e repertório",
     "resource": "imaginação",
     "points": 40
   },
@@ -649,7 +635,7 @@
     "desc": "Um acervo que esperamos que cresça junto com ele.",
     "bonus": "+60 imaginação",
     "quota": false,
-    "skill": "",
+    "skill": "Formação do hábito de leitura",
     "resource": "imaginação",
     "points": 60
   },
@@ -666,7 +652,7 @@
     "art": "book",
     "bonus": "+35 imaginação",
     "quota": false,
-    "skill": "",
+    "skill": "Imaginação narrativa",
     "cat": "Entre páginas e aventuras"
   },
   {
@@ -674,7 +660,7 @@
     "title": "Versos para pequenos ouvidos",
     "name": "Livros de poesia",
     "desc": "Rimas, ritmos e palavras para descobrir antes mesmo de saber ler.",
-    "price": 35,
+    "price": 32,
     "resource": "imaginação",
     "points": 25,
     "phase": "II",
@@ -682,7 +668,7 @@
     "art": "book",
     "bonus": "+25 imaginação",
     "quota": false,
-    "skill": "",
+    "skill": "Ritmo e linguagem",
     "cat": "Entre páginas e aventuras"
   },
   {
@@ -690,7 +676,7 @@
     "title": "Quatro irmãs, muitas histórias",
     "name": "Livros sobre gatos",
     "desc": "Literatura para conhecer personagens felinas, com quatro especialistas disponíveis em casa.",
-    "price": 45,
+    "price": 40,
     "resource": "imaginação",
     "points": 30,
     "phase": "II",
@@ -698,7 +684,7 @@
     "art": "book",
     "bonus": "+30 imaginação",
     "quota": false,
-    "skill": "",
+    "skill": "Empatia e convivência",
     "cat": "Entre páginas e aventuras"
   },
   {
@@ -713,8 +699,9 @@
     "desc": "Uma pequena contribuição para os autores retomarem o hábito de leitura.",
     "bonus": "+30 repertório",
     "quota": false,
-    "resource": "conhecimento",
-    "points": 30
+    "resource": "aprendizado",
+    "points": 30,
+    "skill": "Concentração e leitura"
   },
   {
     "id": 102,
@@ -729,7 +716,8 @@
     "bonus": "+40 imaginação",
     "quota": false,
     "resource": "imaginação",
-    "points": 40
+    "points": 40,
+    "skill": "Escolha e autonomia"
   },
   {
     "id": 103,
@@ -744,7 +732,8 @@
     "bonus": "+20 imaginação",
     "quota": false,
     "resource": "imaginação",
-    "points": 20
+    "points": 20,
+    "skill": "Escuta e imaginação"
   },
   {
     "id": 66,
@@ -756,10 +745,11 @@
     "name": "",
     "price": 60,
     "desc": "O protagonista chegou, mas o manual de instruções parece ter sido extraviado.",
-    "bonus": "+30 conhecimento",
+    "bonus": "+30 aprendizado",
     "quota": false,
-    "resource": "conhecimento",
-    "points": 30
+    "resource": "aprendizado",
+    "points": 30,
+    "skill": "Aprendizado dos pais"
   },
   {
     "id": 117,
@@ -774,7 +764,7 @@
     "art": "book",
     "bonus": "+100 autonomia",
     "quota": false,
-    "skill": "",
+    "skill": "Autonomia e expressão",
     "cat": "Para o explorador-chefe"
   },
   {
@@ -790,7 +780,8 @@
     "bonus": "+100 energia",
     "quota": false,
     "resource": "energia",
-    "points": 100
+    "points": 100,
+    "skill": "Descanso e recuperação"
   },
   {
     "id": 65,
@@ -805,7 +796,8 @@
     "bonus": "+25 disposição",
     "quota": false,
     "resource": "disposição",
-    "points": 25
+    "points": 25,
+    "skill": "Disposição para a rotina"
   },
   {
     "id": 67,
@@ -820,7 +812,8 @@
     "bonus": "+40 harmonia",
     "quota": false,
     "resource": "cumplicidade",
-    "points": 40
+    "points": 40,
+    "skill": "Convivência e bom humor"
   },
   {
     "id": 68,
@@ -835,7 +828,8 @@
     "bonus": "+10 serenidade",
     "quota": false,
     "resource": "serenidade",
-    "points": 10
+    "points": 10,
+    "skill": "Serenidade"
   },
   {
     "id": 69,
@@ -850,7 +844,8 @@
     "bonus": "+20 bem-estar",
     "quota": false,
     "resource": "bem-estar",
-    "points": 20
+    "points": 20,
+    "skill": "Autocuidado"
   },
   {
     "id": 70,
@@ -865,22 +860,8 @@
     "bonus": "+25 satisfação",
     "quota": false,
     "resource": "bem-estar",
-    "points": 25
-  },
-  {
-    "id": 71,
-    "cat": "Para a equipe de suporte",
-    "kind": "symbol",
-    "phase": "I",
-    "art": "moon",
-    "title": "Uma soneca clandestina",
-    "name": "",
-    "price": 30,
-    "desc": "Descanso durante uma improvável janela de oportunidade.",
-    "bonus": "+35 energia",
-    "quota": false,
-    "resource": "energia",
-    "points": 35
+    "points": 25,
+    "skill": "Autocuidado e alimentação"
   },
   {
     "id": 72,
@@ -895,7 +876,8 @@
     "bonus": "+40 disposição",
     "quota": false,
     "resource": "disposição",
-    "points": 40
+    "points": 40,
+    "skill": "Improvisação logística"
   },
   {
     "id": 79,
@@ -909,8 +891,9 @@
     "desc": "Tecnologia experimental de tradução simultânea.",
     "bonus": "+30 comunicação",
     "quota": false,
-    "resource": "conhecimento",
-    "points": 30
+    "resource": "aprendizado",
+    "points": 30,
+    "skill": "Comunicação e observação"
   },
   {
     "id": 82,
@@ -925,7 +908,8 @@
     "bonus": "+1 paciência",
     "quota": false,
     "resource": "paciência",
-    "points": 1
+    "points": 1,
+    "skill": "Paciência"
   },
   {
     "id": 83,
@@ -940,7 +924,8 @@
     "bonus": "+30 autocompaixão",
     "quota": false,
     "resource": "serenidade",
-    "points": 30
+    "points": 30,
+    "skill": "Autocompaixão"
   },
   {
     "id": 85,
@@ -955,7 +940,8 @@
     "bonus": "+50 estabilidade",
     "quota": false,
     "resource": "cumplicidade",
-    "points": 50
+    "points": 50,
+    "skill": "Equilíbrio familiar"
   },
   {
     "id": 86,
@@ -963,14 +949,15 @@
     "kind": "symbol",
     "phase": "I",
     "art": "map",
-    "title": "Plano B para quando o plano B falhar",
+    "title": "Plano B para quando o plano A falhar",
     "name": "",
     "price": 40,
-    "desc": "A natureza não costuma colaborar com cronogramas.",
+    "desc": "Se o plano original não funcionar, a equipe tem licença para improvisar.",
     "bonus": "+30 improvisação",
     "quota": false,
-    "resource": "conhecimento",
-    "points": 30
+    "resource": "aprendizado",
+    "points": 30,
+    "skill": "Capacidade de improvisar"
   },
   {
     "id": 87,
@@ -985,7 +972,8 @@
     "bonus": "+25 logística",
     "quota": false,
     "resource": "logística",
-    "points": 25
+    "points": 25,
+    "skill": "Organização da alimentação"
   },
   {
     "id": 88,
@@ -1000,7 +988,8 @@
     "bonus": "+100 energia",
     "quota": false,
     "resource": "energia",
-    "points": 100
+    "points": 100,
+    "skill": "Descanso da equipe"
   },
   {
     "id": 89,
@@ -1015,37 +1004,8 @@
     "bonus": "+50 cumplicidade",
     "quota": false,
     "resource": "cumplicidade",
-    "points": 50
-  },
-  {
-    "id": 91,
-    "cat": "Para a equipe de suporte",
-    "kind": "symbol",
-    "phase": "I",
-    "art": "heart",
-    "title": "Uma conversa sem interrupções",
-    "name": "",
-    "price": 25,
-    "desc": "Atividade anteriormente considerada banal.",
-    "bonus": "+25 conexão",
-    "quota": false,
-    "resource": "cumplicidade",
-    "points": 25
-  },
-  {
-    "id": 93,
-    "cat": "Para a equipe de suporte",
-    "kind": "symbol",
-    "phase": "I",
-    "art": "heart",
-    "title": "Uma dose de bom humor",
-    "name": "",
-    "price": 20,
-    "desc": "Recurso essencial quando tudo foge do planejamento.",
-    "bonus": "+30 resiliência",
-    "quota": false,
-    "resource": "paciência",
-    "points": 30
+    "points": 50,
+    "skill": "Cumplicidade"
   },
   {
     "id": 31,
@@ -1059,7 +1019,7 @@
     "desc": "Item básico do guarda-roupa de um futuro aventureiro.",
     "bonus": "+20 aventura",
     "quota": false,
-    "skill": "",
+    "skill": "Cuidados ao ar livre",
     "resource": "aventura",
     "points": 20
   },
@@ -1075,7 +1035,7 @@
     "desc": "Para carregar os próprios tesouros.",
     "bonus": "+35 autonomia",
     "quota": false,
-    "skill": "",
+    "skill": "Autonomia e organização",
     "resource": "autonomia",
     "points": 35
   },
@@ -1128,6 +1088,118 @@
     "points": 60
   },
   {
+    "id": 110,
+    "cat": "Para o explorador-chefe",
+    "kind": "symbol",
+    "phase": "I",
+    "art": "cat",
+    "title": "Aprovação do conselho das irmãs mais velhas",
+    "name": "",
+    "price": 40,
+    "desc": "Taxa simbólica de admissão ao território das quatro habitantes originais. O conselho felino reserva-se o direito de solicitar petiscos adicionais.",
+    "bonus": "+20 aceitação",
+    "quota": false,
+    "resource": "cumplicidade",
+    "points": 20,
+    "skill": "Convivência com animais"
+  },
+  {
+    "id": 113,
+    "cat": "Para o explorador-chefe",
+    "kind": "symbol",
+    "phase": "I",
+    "art": "cat",
+    "title": "Quatro guardiãs do pequeno explorador",
+    "name": "",
+    "price": 20,
+    "desc": "Quatro irmãs acompanham os capítulos do Chiquinho, com intervalos generosos para sonecas. Supervisão constante, responsabilidade nenhuma.",
+    "bonus": "+4 cumplicidade",
+    "quota": false,
+    "resource": "cumplicidade",
+    "points": 4,
+    "skill": "Afeto e convivência"
+  },
+  {
+    "id": 71,
+    "cat": "Para o explorador-chefe",
+    "kind": "symbol",
+    "phase": "I",
+    "art": "moon",
+    "title": "Uma soneca com a Minerva",
+    "name": "",
+    "price": 30,
+    "desc": "Especialista em descanso e picos de energia, Minerva oferece ao Chico uma aula prática de cochilo. Cada um no seu cantinho, naturalmente.",
+    "bonus": "+35 energia",
+    "quota": false,
+    "resource": "energia",
+    "points": 35,
+    "skill": "Descanso e convivência"
+  },
+  {
+    "id": 91,
+    "cat": "Para o explorador-chefe",
+    "kind": "symbol",
+    "phase": "I",
+    "art": "heart",
+    "title": "Um momento de carinho com a Murta",
+    "name": "",
+    "price": 25,
+    "desc": "Murta pede carinho até decidir que já foi suficiente. O Chico terá de aprender a interpretar o aviso: uma importante lição de diplomacia felina.",
+    "bonus": "+25 cumplicidade",
+    "quota": false,
+    "resource": "cumplicidade",
+    "points": 25,
+    "skill": "Respeito aos limites"
+  },
+  {
+    "id": 93,
+    "cat": "Para o explorador-chefe",
+    "kind": "symbol",
+    "phase": "I",
+    "art": "heart",
+    "title": "Negociação de suprimentos com a Pretinha",
+    "name": "",
+    "price": 20,
+    "desc": "Pequena no tamanho, gigante no apetite. Pretinha fiscaliza permanentemente o estoque de comida e ensinará ao Chico a negociar sem perder seus próprios suprimentos.",
+    "bonus": "+25 paciência",
+    "quota": false,
+    "resource": "paciência",
+    "points": 25,
+    "skill": "Paciência e diplomacia"
+  },
+  {
+    "id": 106,
+    "cat": "Para o explorador-chefe",
+    "kind": "symbol",
+    "phase": "IV",
+    "art": "mountain",
+    "title": "Brinquedo improvisado da Bela",
+    "name": "",
+    "price": 25,
+    "desc": "Uma bolinha de papel ou outra descoberta banal pode virar uma grande aventura. Bela ensina ao Chico a arte de brincar com pouco e surpreender as outras irmãs.",
+    "bonus": "+50 imaginação",
+    "quota": false,
+    "resource": "imaginação",
+    "points": 50,
+    "skill": "Criatividade e brincadeira"
+  },
+  {
+    "id": 112,
+    "cat": "Para o explorador-chefe",
+    "kind": "symbol",
+    "phase": "I",
+    "art": "cat",
+    "title": "Um dia sem pelos de gato",
+    "name": "",
+    "price": 50,
+    "desc": "Um dia inteiro em que o figurino do protagonista permanece sem pelos das quatro irmãs. Presente de natureza estritamente fictícia, cuja realização desafia as leis da física.",
+    "bonus": "+100 otimismo",
+    "quota": false,
+    "resource": "disposição",
+    "points": 100,
+    "skill": "Bom humor e convivência"
+  },
+  {
     "id": 96,
     "cat": "Para o explorador-chefe",
     "kind": "symbol",
@@ -1135,12 +1207,13 @@
     "art": "mountain",
     "title": "Primeira pedra da coleção",
     "name": "",
-    "price": 10,
+    "price": 20,
     "desc": "Início de um acervo que poderá comprometer o espaço em casa.",
     "bonus": "+10 curiosidade",
     "quota": false,
     "resource": "curiosidade",
-    "points": 10
+    "points": 10,
+    "skill": "Curiosidade geológica"
   },
   {
     "id": 97,
@@ -1155,7 +1228,8 @@
     "bonus": "+50 descoberta",
     "quota": false,
     "resource": "curiosidade",
-    "points": 50
+    "points": 50,
+    "skill": "Observação e investigação"
   },
   {
     "id": 98,
@@ -1170,7 +1244,8 @@
     "bonus": "+50 autonomia",
     "quota": false,
     "resource": "autonomia",
-    "points": 50
+    "points": 50,
+    "skill": "Autonomia ao ar livre"
   },
   {
     "id": 99,
@@ -1185,7 +1260,8 @@
     "bonus": "+100 encantamento",
     "quota": false,
     "resource": "imaginação",
-    "points": 100
+    "points": 100,
+    "skill": "Encantamento e observação"
   },
   {
     "id": 101,
@@ -1199,52 +1275,8 @@
     "desc": "Para inaugurar o caderno de campo do explorador.",
     "bonus": "+50 experiência",
     "quota": false,
-    "resource": "conhecimento",
-    "points": 50
-  },
-  {
-    "id": 110,
-    "cat": "Para o explorador-chefe",
-    "kind": "symbol",
-    "phase": "I",
-    "art": "cat",
-    "title": "Aprovação do conselho das irmãs mais velhas",
-    "name": "",
-    "price": 40,
-    "desc": "Taxa simbólica de admissão ao território das quatro habitantes originais.",
-    "bonus": "+20 aceitação",
-    "quota": false,
-    "resource": "cumplicidade",
-    "points": 20
-  },
-  {
-    "id": 112,
-    "cat": "Para a equipe de suporte",
-    "kind": "symbol",
-    "phase": "I",
-    "art": "cat",
-    "title": "Um dia sem pelos de gato",
-    "name": "",
-    "price": 50,
-    "desc": "Hipótese que desafia as leis da física.",
-    "bonus": "+100 otimismo",
-    "quota": false,
-    "resource": "disposição",
-    "points": 100
-  },
-  {
-    "id": 113,
-    "cat": "Para o explorador-chefe",
-    "kind": "symbol",
-    "phase": "I",
-    "art": "cat",
-    "title": "Quatro guardiãs do pequeno explorador",
-    "name": "",
-    "price": 20,
-    "desc": "As quatro irmãs acompanham os capítulos do Chiquinho, com intervalos para sonecas.",
-    "bonus": "+4 supervisoras",
-    "quota": false,
-    "resource": "supervisoras",
-    "points": 4
+    "resource": "aprendizado",
+    "points": 50,
+    "skill": "Exploração em família"
   }
 ]

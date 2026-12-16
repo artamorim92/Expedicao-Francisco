@@ -7,6 +7,7 @@ from contextlib import contextmanager
 import requests
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 ROOT=Path(__file__).parent
 BASE=json.loads((ROOT/'catalogo.json').read_text())
@@ -23,6 +24,7 @@ if MODE not in ('demo','mp_test'): raise RuntimeError('Somente demo e mp_test s�
 if len(PASSWORD)<12 or len(SECRET)<32: raise RuntimeError('Configure EXP_ADMIN_PASSWORD (12+ caracteres) e EXP_SESSION_SECRET (32+).')
 if MODE=='mp_test' and (not TOKEN.startswith('TEST-') or not URL.startswith('https://') or not WEBHOOK): raise RuntimeError('Modo de teste exige token TEST-, URL HTTPS e segredo de webhook.')
 app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None)
+app.mount('/assets', StaticFiles(directory=ROOT/'assets'), name='assets')
 RESOURCES={i['resource'] for i in BASE}
 @contextmanager
 def db():
@@ -50,7 +52,8 @@ def aggregate(c):
     q={};r={}
     for row in c.execute("SELECT payload FROM orders WHERE status='approved'"):
         d=json.loads(row[0]);
-        for k,v in d['resources'].items():r[k]=r.get(k,0)+v
+        for k,v in d['resources'].items():
+            k={'conhecimento':'aprendizado','habilidades':'aprendizado','supervisoras':'cumplicidade'}.get(k,k);r[k]=r.get(k,0)+v
         for k,v in d['quotas'].items():q[k]=q.get(k,0)+v
     return q,r
 def held(c):
@@ -89,7 +92,7 @@ def public_order(row):
 @app.middleware('http')
 async def headers(req,call_next):
     if int(req.headers.get('content-length','0') or 0)>25_000_000:return JSONResponse({'detail':'Arquivo muito grande.'},413)
-    r=await call_next(req);r.headers['Cache-Control']='no-store';r.headers['X-Content-Type-Options']='nosniff';r.headers['Referrer-Policy']='no-referrer';r.headers['X-Frame-Options']='DENY';return r
+    r=await call_next(req);r.headers['Cache-Control']='public, max-age=31536000, immutable' if req.url.path.startswith('/assets/') and r.status_code==200 else 'no-store';r.headers['X-Content-Type-Options']='nosniff';r.headers['Referrer-Policy']='no-referrer';r.headers['X-Frame-Options']='DENY';return r
 @app.get('/health')
 def health():return {'ok':True}
 @app.get('/')
@@ -131,7 +134,7 @@ def save(req:Request,data:dict):
         q=held(c);verified={}
         for k,i in edits.items():
             if not re.fullmatch(r'[1-9][0-9]{0,5}',k) or not isinstance(i,dict) or i.get('id')!=int(k):fail('Ficha inválida.')
-            x={f:text(i.get(f,''),n,f in ('title','cat','desc')) for f,n in [('title',150),('name',120),('cat',80),('desc',1000),('skill',120),('bonus',150),('art',40)]};x.update(id=int(k),price=cents(i.get('price'),1)/100,points=integer(i.get('points'),0,100000),quotaCount=integer(i.get('quotaCount',1),1,10000))
+            x={f:text(i.get(f,''),n,f in ('title','cat','desc')) for f,n in [('title',150),('name',120),('cat',80),('desc',1000),('skill',120),('bonus',150),('art',40)]};x.update(id=int(k),price=cents(i.get('price'),1)/100,points=integer(i.get('points'),0,100000),quotaCount=1)
             x['quota']=False;x['archived']=bool(i.get('archived',False))
             for f,allowed in [('kind',{'real','symbol'}),('phase',{'I','II','III','IV'}),('resource',RESOURCES)]:
                 if i.get(f) not in allowed:fail('Ficha inválida.')

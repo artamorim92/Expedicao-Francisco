@@ -75,12 +75,16 @@ Referências oficiais:
 
 Sugestão técnica: serviço de hospedagem Python com HTTPS e volume persistente para SQLite, uma única instância inicialmente. Não use hospedagem estática para este pacote. Custos e provedor ainda não definidos. Antes de liberar aos convidados: confirmar taxas/recebimento na conta; validar Pix e cartão em sandbox; testar pagamentos pendentes, repetidos, recusados e estornos; conciliação e revisão de pedidos; reforçar proteção contra abuso e revisar segurança/privacidade; implementar backups automatizados e restauração testada; criar ambiente de produção separado com banco limpo; remover avisos demo somente depois dos testes; validar fotos, preços e conteúdo. As reservas de checkout de teste abandonado continuam bloqueadas por segurança; ainda não existe ferramenta administrativa de cancelamento/expiração. Não há painel financeiro completo, política de privacidade definitiva, nem monitoramento. A configuração atual não constitui auditoria de segurança.
 
-Para backup completo, pare o servidor e copie o arquivo SQLite para um local protegido. A exportação administrativa do navegador não contém todos os pedidos. Não publique o banco nem arquivos de segredos. O app serve somente o HTML e as rotas definidas, não o diretório de trabalho.
+Para backup completo, pare o servidor e copie o arquivo SQLite para um local protegido. A exportação administrativa do navegador não contém todos os pedidos. Não publique o banco nem arquivos de segredos. O app serve o HTML, os arquivos públicos da pasta assets/ e as rotas definidas, não o diretório de trabalho.
 
 ## 5. Testes automatizados
 
 `python -m unittest test_app.py` (requer `httpx`; instale `python -m pip install httpx` se necessário). Os testes usam um banco temporário e credenciais fictícias. Cobrem fluxo de pedido de demonstração, preço calculado pelo servidor, persistência compartilhada, autenticação, recado privado, aprovação, conflito de revisão e logout. Não são testes de integração com Mercado Pago.
 
 
-## V17
+## V18
 80 presentes, sem cotas. Quatro capas felinas personalizadas e duas capas simbólicas lado a lado, com listas alternadas em largura total. Use banco novo para evitar reintroduzir presentes removidos. A prévia HTML separada funciona sem servidor. O modo conectado é somente de testes; não divulgar aos convidados antes de configurar e homologar pagamentos reais.
+
+
+## Atualização do site já hospedado
+Substitua os arquivos do repositório pelos deste pacote e envie também a pasta assets/ completa. Mantenha o volume /data e as variáveis do Railway. O modo demo não cobra pagamentos. Confira o catálogo, o login administrativo e a atualização dos dados entre dois navegadores antes de ativar o checkout de teste.
