@@ -5,6 +5,9 @@ from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from contextlib import contextmanager
+import base64, binascii, unicodedata
+import qrcode
+import qrcode.image.svg
 import requests
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import FileResponse, JSONResponse, Response
@@ -19,6 +22,7 @@ DB=Path(os.getenv('EXP_DB', str((Path(VOLUME) if VOLUME else ROOT)/('expedicao-'
 MODE=os.getenv('EXP_MODE','demo')
 PIX_KEY=os.getenv('EXP_PIX_KEY','').strip()
 PIX_NAME=os.getenv('EXP_PIX_NAME','').strip()
+PIX_CITY=os.getenv('EXP_PIX_CITY','Porto Alegre').strip()
 PIX_ENABLED=bool(PIX_KEY and PIX_NAME) and MODE=='mp_live'
 PASSWORD=os.getenv('EXP_ADMIN_PASSWORD','')
 SECRET=os.getenv('EXP_SESSION_SECRET','')
@@ -101,6 +105,35 @@ def valid_order_id(v):
     if MODE=='mp_test':return test_order_id(v)
     return MODE=='mp_live' and isinstance(v,str) and bool(re.fullmatch(r'ORD(?!TST)[A-Z0-9]{8,60}',v.upper()))
 def decimal_amount(n):return f'{Decimal(n)/100:.2f}'
+def pix_field(tag,value):
+    raw=value.encode('ascii')
+    if len(raw)>99:raise ValueError('Campo Pix muito longo')
+    return f'{tag}{len(raw):02d}{value}'
+def pix_label(value,limit):
+    normalized=unicodedata.normalize('NFKD',value).encode('ascii','ignore').decode().upper()
+    return re.sub(r' +',' ',re.sub(r'[^A-Z0-9 ]',' ',normalized)).strip()[:limit].rstrip()
+def pix_txid(oid):
+    return 'EF'+hashlib.sha256(oid.encode()).hexdigest()[:23].upper()
+def pix_details(oid,amount):
+    # Static BR Code, generated from the server-calculated amount, never a browser amount.
+    details={'key':PIX_KEY,'name':PIX_NAME}
+    try:
+        key=PIX_KEY
+        if not key.isascii() or not 1<=len(key)<=77 or any(ch.isspace() or ord(ch)<33 or ord(ch)>126 for ch in key):raise ValueError('Chave incompatível')
+        name=pix_label(PIX_NAME,25);city=pix_label(PIX_CITY,15)
+        if not name or not city:raise ValueError('Nome ou cidade inválidos')
+        txid=pix_txid(oid)
+        payload=''.join([pix_field('00','01'),pix_field('26',pix_field('00','br.gov.bcb.pix')+pix_field('01',key)),pix_field('52','0000'),pix_field('53','986'),pix_field('54',decimal_amount(amount)),pix_field('58','BR'),pix_field('59',name),pix_field('60',city),pix_field('62',pix_field('05',txid))])+'6304'
+        payload+=f'{binascii.crc_hqx(payload.encode("ascii"),0xffff):04X}'
+        qr=qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M,box_size=6,border=4,image_factory=qrcode.image.svg.SvgPathFillImage)
+        qr.add_data(payload);qr.make(fit=True)
+        svg=qr.make_image().to_string()
+        details.update({'payload':payload,'qr':'data:image/svg+xml;base64,'+base64.b64encode(svg).decode('ascii'),'txid':txid})
+    except (ValueError,UnicodeError):
+        # Existing key-only method remains usable if configuration cannot be encoded.
+        pass
+    return details
+
 def public_order(row):
     d=json.loads(row['payload']);return {'id':row['id'],'status':row['status'],'receipt':{'amount':row['amount']/100,'name':d['name'],'method':d.get('actual_method') or ('Não informado' if MODE!='demo' else d['method']),'resources':d['resources'],'gifts':d['gifts']} if row['status']=='approved' else None}
 
@@ -186,10 +219,12 @@ def create_order(req:Request,data:dict):
             amount+=cents(i['price'],1)*n;resources[i['resource']]=resources.get(i['resource'],0)+i['points']*n;gifts.append(i['title']);lines.append({'id':key,'title':i['title'],'quantity':n,'currency_id':'BRL','unit_price':i['price']})
         if not 100<=amount<=1000000:fail('Contribuição deve estar entre R$ 1 e R$ 10.000.')
         if free:lines.append({'title':'Apoio livre','quantity':1,'currency_id':'BRL','unit_price':free/100})
-        d={'name':name,'method':method,'resources':resources,'quotas':quotas,'gifts':gifts,'lines':lines};c.execute('INSERT INTO orders(id,status,amount,payload,created) VALUES(?,?,?,?,?)',(oid,'approved' if MODE=='demo' else 'pix_pending' if direct else 'creating',amount,dump(d),int(time.time())))
+        d={'name':name,'method':method,'resources':resources,'quotas':quotas,'gifts':gifts,'lines':lines}
+        if direct:d['pix_txid']=pix_txid(oid)
+        c.execute('INSERT INTO orders(id,status,amount,payload,created) VALUES(?,?,?,?,?)',(oid,'approved' if MODE=='demo' else 'pix_pending' if direct else 'creating',amount,dump(d),int(time.time())))
         row=c.execute('SELECT * FROM orders WHERE id=?',(oid,)).fetchone()
     if MODE=='demo':return public_order(row)
-    if direct:return {'id':oid,'status':'pix_pending','amount':amount/100,'pix':{'key':PIX_KEY,'name':PIX_NAME}}
+    if direct:return {'id':oid,'status':'pix_pending','amount':amount/100,'pix':pix_details(oid,amount)}
     try:
         back=URL+'/?pedido='+oid
         payload={'type':'online','processing_mode':'manual','total_amount':decimal_amount(amount),'external_reference':oid,'items':[{'title':i['title'],'quantity':i['quantity'],'unit_price':decimal_amount(cents(i['unit_price']))} for i in lines],'config':{'online':{'success_url':back,'pending_url':back,'failure_url':back,'auto_return':'all'}}}
@@ -276,7 +311,7 @@ def public_message(req:Request,data:dict):
 def admin_pix(req:Request):
     with db() as c:
         auth(req,c);rows=c.execute("SELECT * FROM orders WHERE status='pix_pending' OR payment_id LIKE 'pix:%' ORDER BY created DESC").fetchall()
-        return [{'id':r['id'],'status':r['status'],'amount':r['amount']/100,'name':json.loads(r['payload']).get('name',''),'gifts':json.loads(r['payload']).get('gifts',[]),'created':datetime.fromtimestamp(r['created'],timezone.utc).isoformat()} for r in rows]
+        return [{'id':r['id'],'status':r['status'],'amount':r['amount']/100,'name':json.loads(r['payload']).get('name',''),'gifts':json.loads(r['payload']).get('gifts',[]),'txid':json.loads(r['payload']).get('pix_txid',''),'created':datetime.fromtimestamp(r['created'],timezone.utc).isoformat()} for r in rows]
 
 @app.post('/api/admin/pix/{oid}')
 def confirm_pix(oid:str,req:Request,data:dict):
