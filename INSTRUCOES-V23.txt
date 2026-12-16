@@ -1,0 +1,39 @@
+EXPEDIÇÃO FRANCISCO — V23
+
+PUBLICAÇÃO DA ATUALIZAÇÃO
+Substitua app.py e index.html no repositório atual. Adicione restaurar_backup.py.
+Não substitua o catálogo, imagens, configurações nem o volume.
+Mantenha EXP_MODE=mp_test durante a conferência do backup.
+Em Mesa de planejamento > Cópia de segurança, baixe o SQLite e o CSV.
+O SQLite contém dados privados. Guarde-o fora do Railway, em pasta protegida;
+não publique no GitHub. Não inclui as variáveis secretas do Railway nem a sessão
+administrativa. O CSV registra valores originais e estados, não o saldo líquido.
+O backup é manual: baixe uma cópia após contribuições relevantes ou diariamente.
+
+PRODUÇÃO — somente depois de conferir o backup e preparar o Mercado Pago
+Ative as credenciais de produção e configure o evento Order no webhook de produção
+com a URL https://franciscoexplora.up.railway.app/api/mp/webhook.
+No Railway, adicione MP_PROD_ACCESS_TOKEN e MP_PROD_WEBHOOK_SECRET com os valores
+reais correspondentes. Nunca envie as chaves ao GitHub.
+Verifique EXP_PUBLIC_URL. Preserve as credenciais de teste.
+Somente depois, defina EXP_ENABLE_LIVE=yes e EXP_MODE=mp_live.
+O banco padrão será expedicao-mp_live.sqlite3 no volume atual, separado dos testes.
+Não defina EXP_DB para apontar para o banco de teste. Alterações administrativas
+feitas no ambiente de teste não migram automaticamente para produção.
+Antes de divulgar, confirme o primeiro pagamento real de baixo valor, o webhook,
+os atributos, a ausência de dados fictícios e o recebimento no Mercado Pago.
+
+RECUPERAÇÃO EM CASO DE PERDA DE DADOS — manutenção assistida
+Não há restauração pelo navegador. Não use um backup antigo para substituir um
+banco que ainda recebe pagamentos. Interrompa novas contribuições, preserve o
+banco atual (se acessível) e verifique as transações recentes no Mercado Pago.
+O script valida a integridade, o ambiente e a versão, e cria um NOVO arquivo.
+Exemplo local:
+python restaurar_backup.py expedicao-mp_live-AAAAMMDD-HHMMSS.sqlite3 expedicao-mp_live-recuperado.sqlite3 mp_live
+O destino não pode existir. A cópia deve ser transferida com segurança ao volume
+persistente (/data se esse for o caminho configurado no Railway). A troca de banco
+é feita em manutenção, apontando EXP_DB para o caminho absoluto do arquivo
+recuperado e fazendo novo deploy. Antes de reabrir o site, reconcilie todas as
+transações posteriores à data do backup com o Mercado Pago; elas não estarão
+na cópia. Não descarte o banco antigo. Será necessário acesso ao volume via
+ferramentas de administração do Railway ou outro meio seguro de transferência.
