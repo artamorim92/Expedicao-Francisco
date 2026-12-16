@@ -1,9 +1,0 @@
-EXPEDIÇÃO FRANCISCO — V25
-
-1. Baixe o backup integral de produção no painel antes de atualizar. Guarde-o em local privado.
-2. Substitua app.py, index.html e requirements.txt no GitHub. O requirements.txt inclui a biblioteca qrcode 8.2, necessária para gerar o QR no próprio servidor. Não altere o volume, banco, imagens, catálogo, modo ou credenciais.
-3. As variáveis EXP_PIX_KEY e EXP_PIX_NAME já configuradas continuam válidas. A cidade usada no BR Code é Porto Alegre por padrão; se necessário, configure EXP_PIX_CITY com a cidade correta do recebedor.
-4. Confira /health após o deploy. Escolha um presente e Pix direto. Deve aparecer QR Code, botão Pix Copia e Cola, e chave Pix por extenso. Leia o QR ou cole o código no aplicativo bancário e confira o destinatário e valor, sem confirmar o pagamento. A chave é a cadastrada no Railway, não há dados fixos no código.
-5. A geração é local, usando BR Code estático com valor calculado no servidor, CRC16 e identificador por apoio. O Pix não consulta o Mercado Pago. A confirmação permanece manual, pelo extrato. O identificador do QR ajuda a conciliar quando exibido pelo banco; ele não substitui o identificador único da transferência no momento de confirmar. O QR não é de uso único nem comprova pagamento. Se o código não puder ser gerado devido a nome/chave/cidade incompatíveis, a chave por extenso permanece disponível.
-6. Cancele registros pendentes de testes sem transferência, na área Pix direto da administração. Confira também o Livro de Bordo e o checkout de cartão, que não foram alterados nesta versão. Se quiser confirmar a transferência real, só autorize após verificar valor e destinatário no app bancário.
-7. Testes locais: geração, leitura do QR, valor, chave, checksum, identificador, ausência de chamada ao MP, status pendente, proteção administrativa e confirmação única. Sintaxe JavaScript verificada. Não foram feitos pagamentos reais nem testes nos aplicativos bancários.
