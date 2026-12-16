@@ -1,0 +1,11 @@
+EXPEDIÇÃO FRANCISCO — V17 DE TESTES
+
+1. Crie uma conta em https://github.com/ e um repositório PRIVADO.
+2. Envie os arquivos desta pasta ao repositório (não envie banco de dados ou segredos).
+3. Crie uma conta em https://railway.com/ e conecte o repositório.
+4. Antes de iniciar, anexe um volume ao serviço, com caminho /data.
+5. Configure EXP_MODE=demo, EXP_ADMIN_PASSWORD (senha exclusiva de 12+ caracteres) e EXP_SESSION_SECRET (segredo aleatório de 32+ caracteres). Não compartilhe esses valores.
+6. Gere o domínio em Settings > Networking. A URL https será usada pelo servidor automaticamente.
+7. Confirme que a rota /health responde e teste a página com dados fictícios.
+
+A aplicação só permite pagamentos fictícios e sandbox. Não divulgue a URL aos convidados. O plano gratuito tem limite de consumo e pode suspender o serviço; configure backups e valide a persistência antes de usar dados reais. Veja LEIA-ME.md.

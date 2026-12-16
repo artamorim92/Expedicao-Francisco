@@ -1,0 +1,219 @@
+"""Connected staging environment. Do not use for live payments."""
+import os, json, sqlite3, secrets, hmac, hashlib, time, re
+from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
+from contextlib import contextmanager
+import requests
+from fastapi import FastAPI, Request, HTTPException
+from fastapi.responses import FileResponse, JSONResponse
+
+ROOT=Path(__file__).parent
+BASE=json.loads((ROOT/'catalogo.json').read_text())
+VOLUME=os.getenv('RAILWAY_VOLUME_MOUNT_PATH','')
+if os.getenv('RAILWAY_ENVIRONMENT_ID') and not VOLUME: raise RuntimeError('Anexe um volume persistente antes de iniciar o servidor Railway.')
+DB=Path(os.getenv('EXP_DB', str((Path(VOLUME) if VOLUME else ROOT)/('expedicao-'+os.getenv('EXP_MODE','demo')+'.sqlite3'))))
+MODE=os.getenv('EXP_MODE','demo')
+PASSWORD=os.getenv('EXP_ADMIN_PASSWORD','')
+SECRET=os.getenv('EXP_SESSION_SECRET','')
+URL=(os.getenv('EXP_PUBLIC_URL') or ('https://'+os.environ['RAILWAY_PUBLIC_DOMAIN'] if os.getenv('RAILWAY_PUBLIC_DOMAIN') else '')).rstrip('/')
+TOKEN=os.getenv('MP_TEST_ACCESS_TOKEN','')
+WEBHOOK=os.getenv('MP_WEBHOOK_SECRET','')
+if MODE not in ('demo','mp_test'): raise RuntimeError('Somente demo e mp_test são permitidos nesta versão.')
+if len(PASSWORD)<12 or len(SECRET)<32: raise RuntimeError('Configure EXP_ADMIN_PASSWORD (12+ caracteres) e EXP_SESSION_SECRET (32+).')
+if MODE=='mp_test' and (not TOKEN.startswith('TEST-') or not URL.startswith('https://') or not WEBHOOK): raise RuntimeError('Modo de teste exige token TEST-, URL HTTPS e segredo de webhook.')
+app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None)
+RESOURCES={i['resource'] for i in BASE}
+@contextmanager
+def db():
+    c=sqlite3.connect(DB,timeout=15);c.row_factory=sqlite3.Row
+    try:
+        c.execute('BEGIN IMMEDIATE');yield c;c.commit()
+    except BaseException:c.rollback();raise
+    finally:c.close()
+DB.parent.mkdir(parents=True,exist_ok=True)
+with db() as c:
+    c.execute('CREATE TABLE IF NOT EXISTS state (id INTEGER PRIMARY KEY, revision INTEGER NOT NULL, payload TEXT NOT NULL)')
+    c.execute('INSERT OR IGNORE INTO state VALUES(1,0,?)',(json.dumps({'edits':{},'messages':[],'posts':[]}),))
+    c.execute('CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY, status TEXT NOT NULL, amount INTEGER NOT NULL, payload TEXT NOT NULL, payment_id TEXT UNIQUE, created INTEGER NOT NULL, preference_id TEXT, message_sent INTEGER DEFAULT 0)')
+    c.execute('CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY, expires INTEGER NOT NULL)')
+    c.execute('CREATE TABLE IF NOT EXISTS attempts(ip TEXT PRIMARY KEY, count INTEGER, expires INTEGER)')
+
+def fail(s,code=400):raise HTTPException(code,s)
+def dump(o):return json.dumps(o,ensure_ascii=False)
+def state(c):
+    r=c.execute('SELECT revision,payload FROM state WHERE id=1').fetchone();return r['revision'],json.loads(r['payload'])
+def write_state(c,rev,s):c.execute('UPDATE state SET revision=?,payload=? WHERE id=1',(rev+1,dump(s)));return rev+1
+def catalog(s):
+    edits=s['edits'];return {i['id']:{**i,**edits.get(str(i['id']),{})} for i in BASE}|{int(k):v for k,v in edits.items() if int(k) not in {i['id'] for i in BASE}}
+def aggregate(c):
+    q={};r={}
+    for row in c.execute("SELECT payload FROM orders WHERE status='approved'"):
+        d=json.loads(row[0]);
+        for k,v in d['resources'].items():r[k]=r.get(k,0)+v
+        for k,v in d['quotas'].items():q[k]=q.get(k,0)+v
+    return q,r
+def held(c):
+    q={}
+    for row in c.execute("SELECT payload FROM orders WHERE status IN ('approved','pending','creating')"):
+        for k,v in json.loads(row[0])['quotas'].items():q[k]=q.get(k,0)+v
+    return q
+
+def csrf(req):
+    if req.headers.get('x-expedicao')!='1':fail('Requisição inválida.',403)
+    origin=req.headers.get('origin')
+    if origin and origin.rstrip('/') not in {URL,str(req.base_url).rstrip('/')}:fail('Origem inválida.',403)
+def hash_token(t):return hmac.new(SECRET.encode(),t.encode(),hashlib.sha256).hexdigest()
+def auth(req,c):
+    t=req.cookies.get('exp_admin','');r=c.execute('SELECT expires FROM sessions WHERE token_hash=?',(hash_token(t),)).fetchone()
+    if not t or not r or r[0]<time.time():fail('Acesso administrativo necessário.',401)
+def text(v,n,required=False):
+    if not isinstance(v,str) or len(v)>n or (required and not v.strip()):fail('Texto inválido.')
+    return v.strip()
+def integer(v,lo,hi):
+    if type(v)!=int or not lo<=v<=hi:fail('Quantidade inválida.')
+    return v
+def cents(v,lo=0,hi=10000000):
+    try:
+        if isinstance(v,bool):raise ValueError()
+        a=Decimal(str(v))*100
+        if not a.is_finite() or a!=a.to_integral_value() or not lo<=a<=hi:raise ValueError()
+        return int(a)
+    except (ValueError,InvalidOperation):fail('Valor inválido.')
+def now():return datetime.now(timezone.utc).isoformat()
+def mp(method,path,**kw):
+    r=requests.request(method,'https://api.mercadopago.com'+path,headers={'Authorization':'Bearer '+TOKEN},timeout=15,**kw);r.raise_for_status();return r.json()
+def public_order(row):
+    d=json.loads(row['payload']);return {'id':row['id'],'status':row['status'],'receipt':{'amount':row['amount']/100,'name':d['name'],'method':d['method'],'resources':d['resources'],'gifts':d['gifts']} if row['status']=='approved' else None}
+
+@app.middleware('http')
+async def headers(req,call_next):
+    if int(req.headers.get('content-length','0') or 0)>25_000_000:return JSONResponse({'detail':'Arquivo muito grande.'},413)
+    r=await call_next(req);r.headers['Cache-Control']='no-store';r.headers['X-Content-Type-Options']='nosniff';r.headers['Referrer-Policy']='no-referrer';r.headers['X-Frame-Options']='DENY';return r
+@app.get('/health')
+def health():return {'ok':True}
+@app.get('/')
+def index():return FileResponse(ROOT/'index.html')
+@app.get('/api/public')
+def public():
+    with db() as c:
+        _,s=state(c);q,r=aggregate(c)
+        return {'mode':MODE,'edits':s['edits'],'messages':[m for m in s['messages'] if m.get('consent') and m.get('state')=='approved'],'posts':[p for p in s['posts'] if p.get('published')],'completed':q,'mission':r}
+@app.post('/api/admin/login')
+def login(req:Request,data:dict):
+    csrf(req);ip=req.client.host if req.client else 'unknown';t=secrets.token_urlsafe(32);ts=int(time.time());valid=False;blocked=False
+    with db() as c:
+        a=c.execute('SELECT count,expires FROM attempts WHERE ip=?',(ip,)).fetchone();n=a[0] if a and a[1]>ts else 0
+        if n>=8:blocked=True
+        elif hmac.compare_digest(str(data.get('password','')).encode(),PASSWORD.encode()):
+            valid=True;c.execute('DELETE FROM attempts WHERE ip=?',(ip,));c.execute('INSERT INTO sessions VALUES(?,?)',(hash_token(t),ts+8*3600))
+        else:c.execute('INSERT OR REPLACE INTO attempts VALUES(?,?,?)',(ip,n+1,ts+900))
+    if blocked:fail('Muitas tentativas. Tente mais tarde.',429)
+    if not valid:fail('Senha incorreta.',401)
+    r=JSONResponse({'ok':True});r.set_cookie('exp_admin',t,httponly=True,samesite='strict',secure=URL.startswith('https://'),max_age=8*3600);return r
+@app.post('/api/admin/logout')
+def logout(req:Request):
+    csrf(req)
+    with db() as c:c.execute('DELETE FROM sessions WHERE token_hash=?',(hash_token(req.cookies.get('exp_admin','')),))
+    r=JSONResponse({'ok':True});r.delete_cookie('exp_admin');return r
+@app.get('/api/admin/state')
+def admin(req:Request):
+    with db() as c:
+        auth(req,c);rev,s=state(c);return {'revision':rev,**s}
+@app.put('/api/admin/state')
+def save(req:Request,data:dict):
+    csrf(req)
+    with db() as c:
+        auth(req,c);rev,s=state(c)
+        if data.get('revision')!=rev:fail('Os dados mudaram em outro dispositivo. Reabra a administração.',409)
+        edits=data.get('edits');msgs=data.get('messages');posts=data.get('posts')
+        if not isinstance(edits,dict) or len(edits)>500 or not isinstance(msgs,list) or not isinstance(posts,list):fail('Dados inválidos.')
+        q=held(c);verified={}
+        for k,i in edits.items():
+            if not re.fullmatch(r'[1-9][0-9]{0,5}',k) or not isinstance(i,dict) or i.get('id')!=int(k):fail('Ficha inválida.')
+            x={f:text(i.get(f,''),n,f in ('title','cat','desc')) for f,n in [('title',150),('name',120),('cat',80),('desc',1000),('skill',120),('bonus',150),('art',40)]};x.update(id=int(k),price=cents(i.get('price'),1)/100,points=integer(i.get('points'),0,100000),quotaCount=integer(i.get('quotaCount',1),1,10000))
+            x['quota']=False;x['archived']=bool(i.get('archived',False))
+            for f,allowed in [('kind',{'real','symbol'}),('phase',{'I','II','III','IV'}),('resource',RESOURCES)]:
+                if i.get(f) not in allowed:fail('Ficha inválida.')
+                x[f]=i[f]
+            if q.get(k,0) and (not x['quota'] or x['quotaCount']<q[k]):fail('Cotas já registradas ou reservadas.')
+            photo=i.get('photo','');
+            if photo and (not isinstance(photo,str) or len(photo)>700000 or not re.fullmatch(r'data:image/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+',photo)):fail('Foto inválida.')
+            x['photo']=photo;verified[k]=x
+        old={m['id']:m for m in s['messages']};new=[];seen=set()
+        for m in msgs:
+            if not isinstance(m,dict) or m.get('id') not in old or m['id'] in seen:fail('Recado inválido.')
+            seen.add(m['id']);x=dict(old[m['id']]);x['state']=m.get('state') if x['consent'] and m.get('state') in ('pending','approved','hidden') else 'pending';new.append(x)
+        pp=[]
+        for p in posts:
+            pp.append({'id':integer(p.get('id'),1,10**16),'title':text(p.get('title'),100,True),'text':text(p.get('text'),5000,True),'date':text(p.get('date'),40),'published':bool(p.get('published'))})
+        return {'revision':write_state(c,rev,{'edits':verified,'messages':new,'posts':pp})}
+@app.post('/api/orders')
+def create_order(req:Request,data:dict):
+    csrf(req);cart=data.get('cart');free=cents(data.get('free',0));name=text(data.get('name',''),80);method=text(data.get('method',''),20)
+    if not isinstance(cart,dict) or len(cart)>150:fail('Mochila inválida.')
+    oid=secrets.token_urlsafe(24);amount=free;resources={};quotas={};gifts=[];lines=[]
+    with db() as c:
+        _,s=state(c);cat=catalog(s);reserved=held(c)
+        for key,v in cart.items():
+            if not key.isdigit():fail('Item inválido.')
+            n=integer(v,1,100);i=cat.get(int(key))
+            if not i or i.get('archived'):fail('Presente indisponível.',409)
+            if i.get('quota'):
+                if n+reserved.get(key,0)>i['quotaCount']:fail('Cotas insuficientes. Atualize o catálogo.',409)
+                quotas[key]=n
+            amount+=cents(i['price'],1)*n;resources[i['resource']]=resources.get(i['resource'],0)+i['points']*n;gifts.append(i['title']);lines.append({'id':key,'title':i['title'],'quantity':n,'currency_id':'BRL','unit_price':i['price']})
+        if not 100<=amount<=1000000:fail('Contribuição deve estar entre R$ 1 e R$ 10.000 no ambiente de testes.')
+        if free:lines.append({'title':'Apoio livre','quantity':1,'currency_id':'BRL','unit_price':free/100})
+        d={'name':name,'method':method,'resources':resources,'quotas':quotas,'gifts':gifts,'lines':lines};c.execute('INSERT INTO orders(id,status,amount,payload,created) VALUES(?,?,?,?,?)',(oid,'approved' if MODE=='demo' else 'creating',amount,dump(d),int(time.time())))
+        row=c.execute('SELECT * FROM orders WHERE id=?',(oid,)).fetchone()
+    if MODE=='demo':return public_order(row)
+    try:
+        back=URL+'/?pedido='+oid
+        pref=mp('POST','/checkout/preferences',json={'items':lines,'external_reference':oid,'back_urls':{'success':back,'pending':back,'failure':back},'notification_url':URL+'/api/mp/webhook','auto_return':'approved'})
+        link=pref.get('sandbox_init_point');pid=pref.get('id')
+        if not link or not pid or not link.startswith('https://'):raise ValueError('Sem URL de teste')
+        with db() as c:c.execute("UPDATE orders SET status='pending',preference_id=? WHERE id=? AND status='creating'",(pid,oid))
+        return {'id':oid,'status':'pending','checkout_url':link}
+    except Exception:
+        # An ambiguous provider timeout may have created a preference; keep reserved for review.
+        fail('Não foi possível iniciar o checkout de teste. A equipe deve revisar a reserva.',502)
+
+def reconcile(payment):
+    oid=payment.get('external_reference');pid=str(payment.get('id',''))
+    if not oid or not pid or payment.get('currency_id')!='BRL' or payment.get('live_mode') is not False:return
+    with db() as c:
+        row=c.execute('SELECT * FROM orders WHERE id=?',(oid,)).fetchone()
+        if not row or cents(payment.get('transaction_amount'))!=row['amount']:return
+        if row['payment_id'] and row['payment_id']!=pid:return
+        status=payment.get('status')
+        if status=='approved':c.execute("UPDATE orders SET status='approved',payment_id=? WHERE id=?",(pid,oid))
+        elif status in ('refunded','charged_back') and row['payment_id']==pid:c.execute("UPDATE orders SET status='reversed' WHERE id=?",(oid,))
+        # Keep non-final / failed attempts reserved; do not free a reusable preference automatically.
+@app.get('/api/orders/{oid}')
+def get_order(oid:str):
+    with db() as c:row=c.execute('SELECT * FROM orders WHERE id=?',(oid,)).fetchone()
+    if not row:fail('Contribuição não encontrada.',404)
+    if MODE=='mp_test' and row['status'] in ('creating','pending'):
+        try:
+            for p in mp('GET','/v1/payments/search',params={'external_reference':oid}).get('results',[]):reconcile(p)
+        except Exception:pass
+    with db() as c:return public_order(c.execute('SELECT * FROM orders WHERE id=?',(oid,)).fetchone())
+@app.post('/api/mp/webhook')
+def webhook(req:Request):
+    if MODE!='mp_test':fail('Desativado.',404)
+    pid=req.query_params.get('data.id','');rid=req.headers.get('x-request-id','');sig=dict(x.split('=',1) for x in req.headers.get('x-signature','').split(',') if '=' in x);ts=sig.get('ts','');v=sig.get('v1','')
+    if not pid.isdigit() or not rid or not ts:fail('Notificação inválida.',403)
+    expected=hmac.new(WEBHOOK.encode(),f'id:{pid};request-id:{rid};ts:{ts};'.encode(),hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected,v):fail('Assinatura inválida.',403)
+    try:reconcile(mp('GET','/v1/payments/'+pid))
+    except Exception:fail('Consulta indisponível.',503)
+    return {'ok':True}
+@app.post('/api/orders/{oid}/message')
+def message(oid:str,req:Request,data:dict):
+    csrf(req);name=text(data.get('name',''),80);msg=text(data.get('text'),500,True);consent=data.get('consent') is True
+    with db() as c:
+        row=c.execute('SELECT * FROM orders WHERE id=?',(oid,)).fetchone()
+        if not row or row['status']!='approved' or row['message_sent']:fail('Recado indisponível ou já registrado.',409)
+        rev,s=state(c);s['messages'].insert(0,{'id':secrets.randbelow(10**14)+1,'name':name,'text':msg,'consent':consent,'state':'pending','date':now(),'gifts':json.loads(row['payload'])['gifts']});write_state(c,rev,s);c.execute('UPDATE orders SET message_sent=1 WHERE id=?',(oid,))
+    return {'ok':True}
