@@ -1,4 +1,0 @@
-V20 — ambiente de testes conectado, sem cobranças reais.
-Suba os arquivos e a pasta assets/ na raiz do repositório existente.
-Mantenha as variáveis e volume /data já configurados no Railway.
-Não compartilhe ainda o link com convidados.
