@@ -82,7 +82,7 @@ Para backup completo, pare o servidor e copie o arquivo SQLite para um local pro
 `python -m unittest test_app.py` (requer `httpx`; instale `python -m pip install httpx` se necessário). Os testes usam um banco temporário e credenciais fictícias. Cobrem fluxo de pedido de demonstração, preço calculado pelo servidor, persistência compartilhada, autenticação, recado privado, aprovação, conflito de revisão e logout. Não são testes de integração com Mercado Pago.
 
 
-## V19
+## V20
 80 presentes, sem cotas. Quatro capas felinas personalizadas e duas capas simbólicas lado a lado, com listas alternadas em largura total. Use banco novo para evitar reintroduzir presentes removidos. A prévia HTML separada funciona sem servidor. O modo conectado é somente de testes; não divulgar aos convidados antes de configurar e homologar pagamentos reais.
 
 
