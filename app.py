@@ -1,5 +1,6 @@
 """Connected staging environment. Do not use for live payments."""
-import os, json, sqlite3, secrets, hmac, hashlib, time, re
+import os, json, sqlite3, secrets, hmac, hashlib, time, re, uuid
+from urllib.parse import urlparse
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -22,7 +23,7 @@ TOKEN=os.getenv('MP_TEST_ACCESS_TOKEN','')
 WEBHOOK=os.getenv('MP_WEBHOOK_SECRET','')
 if MODE not in ('demo','mp_test'): raise RuntimeError('Somente demo e mp_test são permitidos nesta versão.')
 if len(PASSWORD)<12 or len(SECRET)<32: raise RuntimeError('Configure EXP_ADMIN_PASSWORD (12+ caracteres) e EXP_SESSION_SECRET (32+).')
-if MODE=='mp_test' and (not TOKEN.startswith('TEST-') or not URL.startswith('https://') or not WEBHOOK): raise RuntimeError('Modo de teste exige token TEST-, URL HTTPS e segredo de webhook.')
+if MODE=='mp_test' and (not TOKEN.startswith(('TEST-','APP_USR-')) or not URL.startswith('https://') or not WEBHOOK): raise RuntimeError('Modo de teste exige credencial de teste, URL HTTPS e segredo de webhook.')
 app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None)
 app.mount('/assets', StaticFiles(directory=ROOT/'assets'), name='assets')
 RESOURCES={i['resource'] for i in BASE}
@@ -85,7 +86,11 @@ def cents(v,lo=0,hi=10000000):
     except (ValueError,InvalidOperation):fail('Valor inválido.')
 def now():return datetime.now(timezone.utc).isoformat()
 def mp(method,path,**kw):
-    r=requests.request(method,'https://api.mercadopago.com'+path,headers={'Authorization':'Bearer '+TOKEN},timeout=15,**kw);r.raise_for_status();return r.json()
+    headers={'Authorization':'Bearer '+TOKEN,'Accept':'application/json',**kw.pop('headers',{})}
+    r=requests.request(method,'https://api.mercadopago.com'+path,headers=headers,timeout=15,**kw);r.raise_for_status();return r.json()
+def test_order_id(v):
+    return isinstance(v,str) and bool(re.fullmatch(r'ORDTST[A-Z0-9]{8,60}',v.upper()))
+def decimal_amount(n):return f'{Decimal(n)/100:.2f}'
 def public_order(row):
     d=json.loads(row['payload']);return {'id':row['id'],'status':row['status'],'receipt':{'amount':row['amount']/100,'name':d['name'],'method':d['method'],'resources':d['resources'],'gifts':d['gifts']} if row['status']=='approved' else None}
 
@@ -173,43 +178,46 @@ def create_order(req:Request,data:dict):
     if MODE=='demo':return public_order(row)
     try:
         back=URL+'/?pedido='+oid
-        pref=mp('POST','/checkout/preferences',json={'items':lines,'external_reference':oid,'back_urls':{'success':back,'pending':back,'failure':back},'notification_url':URL+'/api/mp/webhook','auto_return':'approved'})
-        link=pref.get('sandbox_init_point');pid=pref.get('id')
-        if not link or not pid or not link.startswith('https://'):raise ValueError('Sem URL de teste')
+        payload={'type':'online','processing_mode':'manual','total_amount':decimal_amount(amount),'external_reference':oid,'items':[{'title':i['title'],'quantity':i['quantity'],'unit_price':decimal_amount(cents(i['unit_price']))} for i in lines],'config':{'online':{'success_url':back,'pending_url':back,'failure_url':back,'auto_return':'all'}}}
+        order=mp('POST','/v1/orders',headers={'X-Idempotency-Key':str(uuid.uuid4())},json=payload)
+        link=order.get('checkout_url','');pid=order.get('id');u=urlparse(link)
+        if not test_order_id(pid) or u.scheme!='https' or u.hostname not in ('mercadopago.com.br','www.mercadopago.com.br') or order.get('external_reference')!=oid or order.get('currency')!='BRL' or cents(order.get('total_amount'))!=amount:raise ValueError('Order de teste inválida')
         with db() as c:c.execute("UPDATE orders SET status='pending',preference_id=? WHERE id=? AND status='creating'",(pid,oid))
         return {'id':oid,'status':'pending','checkout_url':link}
     except Exception:
-        # An ambiguous provider timeout may have created a preference; keep reserved for review.
-        fail('Não foi possível iniciar o checkout de teste. A equipe deve revisar a reserva.',502)
+        fail('Não foi possível iniciar o checkout de teste. Confira as credenciais e os registros do Mercado Pago.',502)
 
-def reconcile(payment):
-    oid=payment.get('external_reference');pid=str(payment.get('id',''))
-    if not oid or not pid or payment.get('currency_id')!='BRL' or payment.get('live_mode') is not False:return
+def reconcile(order):
+    oid=order.get('external_reference');pid=order.get('id')
+    if not isinstance(oid,str) or not test_order_id(pid) or order.get('currency')!='BRL' or order.get('type')!='online':return
     with db() as c:
         row=c.execute('SELECT * FROM orders WHERE id=?',(oid,)).fetchone()
-        if not row or cents(payment.get('transaction_amount'))!=row['amount']:return
-        if row['payment_id'] and row['payment_id']!=pid:return
-        status=payment.get('status')
-        if status=='approved':c.execute("UPDATE orders SET status='approved',payment_id=? WHERE id=?",(pid,oid))
-        elif status in ('refunded','charged_back') and row['payment_id']==pid:c.execute("UPDATE orders SET status='reversed' WHERE id=?",(oid,))
-        # Keep non-final / failed attempts reserved; do not free a reusable preference automatically.
+        if not row or row['preference_id']!=pid or cents(order.get('total_amount'))!=row['amount']:return
+        status=order.get('status');detail=order.get('status_detail')
+        if status=='processed' and detail=='accredited' and cents(order.get('total_paid_amount'))==row['amount']:
+            c.execute("UPDATE orders SET status='approved',payment_id=? WHERE id=? AND status!='reversed'",(pid,oid))
+        elif status=='refunded' or detail=='partially_refunded':
+            c.execute("UPDATE orders SET status='reversed' WHERE id=?",(oid,))
+        elif status in ('failed','canceled','expired'):
+            c.execute("UPDATE orders SET status='failed' WHERE id=? AND status IN ('pending','creating')",(oid,))
 @app.get('/api/orders/{oid}')
 def get_order(oid:str):
     with db() as c:row=c.execute('SELECT * FROM orders WHERE id=?',(oid,)).fetchone()
     if not row:fail('Contribuição não encontrada.',404)
-    if MODE=='mp_test' and row['status'] in ('creating','pending'):
-        try:
-            for p in mp('GET','/v1/payments/search',params={'external_reference':oid}).get('results',[]):reconcile(p)
+    if MODE=='mp_test' and row['status'] in ('creating','pending') and test_order_id(row['preference_id']):
+        try:reconcile(mp('GET','/v1/orders/'+row['preference_id']))
         except Exception:pass
     with db() as c:return public_order(c.execute('SELECT * FROM orders WHERE id=?',(oid,)).fetchone())
 @app.post('/api/mp/webhook')
 def webhook(req:Request):
     if MODE!='mp_test':fail('Desativado.',404)
-    pid=req.query_params.get('data.id','');rid=req.headers.get('x-request-id','');sig=dict(x.split('=',1) for x in req.headers.get('x-signature','').split(',') if '=' in x);ts=sig.get('ts','');v=sig.get('v1','')
-    if not pid.isdigit() or not rid or not ts:fail('Notificação inválida.',403)
-    expected=hmac.new(WEBHOOK.encode(),f'id:{pid};request-id:{rid};ts:{ts};'.encode(),hashlib.sha256).hexdigest()
+    pid=req.query_params.get('data.id','');rid=req.headers.get('x-request-id','');sig=dict(x.strip().split('=',1) for x in req.headers.get('x-signature','').split(',') if '=' in x);ts=sig.get('ts','');v=sig.get('v1','')
+    if not test_order_id(pid) or not rid or not ts.isdigit():fail('Notificação inválida.',403)
+    expected=hmac.new(WEBHOOK.encode(),f'id:{pid.lower()};request-id:{rid};ts:{ts};'.encode(),hashlib.sha256).hexdigest()
     if not hmac.compare_digest(expected,v):fail('Assinatura inválida.',403)
-    try:reconcile(mp('GET','/v1/payments/'+pid))
+    with db() as c:known=c.execute('SELECT 1 FROM orders WHERE preference_id=?',(pid.upper(),)).fetchone()
+    if not known:return {'ok':True}
+    try:reconcile(mp('GET','/v1/orders/'+pid.upper()))
     except Exception:fail('Consulta indisponível.',503)
     return {'ok':True}
 @app.post('/api/orders/{oid}/message')
