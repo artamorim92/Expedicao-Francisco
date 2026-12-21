@@ -322,12 +322,15 @@ def confirm_pix(oid:str,req:Request,data:dict):
         if data.get('action')=='cancel':
             c.execute("UPDATE orders SET status='failed' WHERE id=?",(oid,));return {'ok':True}
         if data.get('action')!='approve':fail('Ação inválida.')
-        ref=text(data.get('reference'),100,True)
-        if not re.fullmatch(r'[A-Za-z0-9-]{8,100}',ref):fail('Informe o identificador da transação no extrato do banco.')
+        # The parent verifies the actual bank receipt. A bank E2E reference is optional.
+        # If omitted, a unique internal reference makes this order idempotent, not the
+        # underlying bank transfer. Never reuse one transfer to approve two different orders.
+        ref=text(data.get('reference') or '',100)
+        if ref and not re.fullmatch(r'[A-Za-z0-9-]{8,100}',ref):fail('Identificador da transação inválido.')
         if cents(data.get('amount'))!=r['amount']:fail('O valor recebido precisa corresponder ao registro.')
-        pid='pix:'+ref.upper()
+        pid='pix:'+ref.upper() if ref else 'pix:manual:'+oid
         if c.execute('SELECT 1 FROM orders WHERE payment_id=?',(pid,)).fetchone():fail('Pix já contabilizado.',409)
-        d=json.loads(r['payload']);d['actual_method']='Pix direto';d['confirmed_at']=now()
+        d=json.loads(r['payload']);d['actual_method']='Pix direto';d['confirmed_at']=now();d['confirmation_method']='bank_reference' if ref else 'manual_order'
         c.execute("UPDATE orders SET status='approved',payment_id=?,payload=? WHERE id=?",(pid,dump(d),oid))
     return {'ok':True}
 
